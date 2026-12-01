@@ -225,14 +225,14 @@ const PLATILLOS = [
 
   /* ---------------- CREMAS ---------------- */
   {
-    id: "crema-champi", cat: "cremas", rol: "entrada",
+    id: "crema-champi", foto: "fotos/crema-champinones.webp", cat: "cremas", rol: "entrada",
     nombre: "Crema de champiñones",
     desc: "Se vende por litro.",
     precio: 280, unidad: "lt",
     tags: ["tradicional", "elegante"], contiene: [],
   },
   {
-    id: "crema-brocoli-nuez", cat: "cremas", rol: "entrada",
+    id: "crema-brocoli-nuez", foto: "fotos/crema-brocoli.jpg", cat: "cremas", rol: "entrada",
     nombre: "Crema de brócoli con nuez",
     desc: "Se vende por litro.",
     precio: 280, unidad: "lt",
@@ -250,7 +250,7 @@ const PLATILLOS = [
     tags: ["tradicional"], contiene: [],
   },
   {
-    id: "cheesecake", cat: "postres",
+    id: "cheesecake", foto: "fotos/cheesecake.jpg", cat: "postres",
     nombre: "Cheesecake",
     desc: "Cheesecake con compota de frutos del bosque.",
     precio: 450, unidad: "pza", unidadSing: "cheesecake", unidadPlur: "cheesecakes",
@@ -259,21 +259,10 @@ const PLATILLOS = [
   },
   // Los panqués no tienen precio en la hoja: quedan ocultos. Escribe el precio y quita "oculto".
   {
-    id: "panque-zanahoria", cat: "postres",
+    id: "panque-zanahoria", foto: "fotos/panque-zanahoria.jpg", cat: "postres",
     nombre: "Panqué de zanahoria",
     desc: "Panqué de zanahoria con frosty de queso crema.",
     precio: 250, unidad: "pza", unidadSing: "panqué", unidadPlur: "panqués",
-    tags: ["tradicional"], contiene: [],
-  },
-  {
-    id: "rosca-naranja",                 // nombre único, sin espacios ni acentos
-    cat: "postres",                      // categoría donde aparece
-    // foto: "fotos/rosca-naranja.jpeg",  // quita las // cuando agregues esta foto a la carpeta fotos
-    nombre: "Rosca de naranja confitada y almendra",
-    desc: "Rosca con naranja confitada.",
-    precio: 220,                         // PON AQUÍ EL PRECIO
-    unidad: "pza", unidadSing: "rosca", unidadPlur: "roscas",
-    precioEtiqueta: "$220 · por rosca",  // cambia el número igual que arriba
     tags: ["tradicional"], contiene: [],
   },
   {
