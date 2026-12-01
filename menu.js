@@ -149,7 +149,7 @@ const PLATILLOS = [
 
   /* ---------------- TRADICIONALES Y GUARNICIONES ---------------- */
   {
-    id: "romeritos", cat: "guarniciones", rol: "guarnicion",
+    id: "romeritos", foto: "fotos/romeritos.webp", cat: "guarniciones", rol: "guarnicion",
     nombre: "Romeritos",
     desc: "Tradición de la cena navideña mexicana.",
     precio: 330, unidad: "kg",
@@ -157,7 +157,7 @@ const PLATILLOS = [
   },
 
   {
-    id: "papa-gratin", cat: "guarniciones", rol: "guarnicion",
+    id: "papa-gratin", foto: "fotos/papa-gratin.webp", cat: "guarniciones", rol: "guarnicion",
     nombre: "Papa gratin",
     desc: "Papa, jamón, queso y crema.",
     precio: 320, unidad: "kg",
@@ -166,21 +166,21 @@ const PLATILLOS = [
 
   /* ---------------- PASTAS ---------------- */
   {
-    id: "bavette", cat: "pastas", rol: "entrada",
+    id: "bavette", foto: "fotos/bavette-camarones.webp", cat: "pastas", rol: "entrada",
     nombre: "Bavette con camarones",
     desc: "Bavette con camarones.",
     precio: 380, unidad: "kg",
     tags: ["italiano", "elegante"], contiene: ["mariscos"],
   },
   {
-    id: "fusilli", cat: "pastas", rol: "entrada",
+    id: "fusilli", foto: "fotos/fusilli-mediterraneo.webp", cat: "pastas", rol: "entrada",
     nombre: "Fusilli Mediterráneo",
     desc: "Fusilli estilo mediterráneo.",
     precio: 320, unidad: "kg",
     tags: ["italiano", "compartir", "ligero"], contiene: [],
   },
   {
-    id: "espagueti", cat: "pastas", rol: "entrada",
+    id: "espagueti", foto: "fotos/espagueti-provenzal.jpg", cat: "pastas", rol: "entrada",
     nombre: "Espagueti provenzal",
     desc: "Espagueti provenzal.",
     precio: 300, unidad: "kg",
@@ -189,14 +189,14 @@ const PLATILLOS = [
 
   /* ---------------- ENSALADAS ---------------- */
   {
-    id: "ens-manzana", cat: "ensaladas", rol: "entrada",
+    id: "ens-manzana", foto: "fotos/ensalada-manzana.webp", cat: "ensaladas", rol: "entrada",
     nombre: "Ensalada de manzana",
     desc: "Clásica ensalada de manzana navideña.",
     precio: 380, unidad: "kg",
     tags: ["tradicional", "ligero"], contiene: [],
   },
   {
-    id: "ens-waldorf", cat: "ensaladas", rol: "entrada",     // reemplaza a la Ensalada OMI
+    id: "ens-waldorf", foto: "fotos/ensalada-waldorf.webp", cat: "ensaladas", rol: "entrada",     // reemplaza a la Ensalada OMI
     nombre: "Ensalada Waldorf",
     desc: "Ensalada Waldorf con queso cottage.",
     precio: 380, unidad: "pza", unidadSing: "ensalada (4 personas)", unidadPlur: "ensaladas (4 personas)",
@@ -205,7 +205,7 @@ const PLATILLOS = [
     tags: ["ligero", "queso", "elegante"], contiene: ["queso"], posibleContiene: ["frutos_secos"],
   },
   {
-    id: "ens-fresosa", cat: "ensaladas", rol: "entrada",
+    id: "ens-fresosa", foto: "fotos/ensalada-fresosa.jpg", cat: "ensaladas", rol: "entrada",
     nombre: "Ensalada Fresosa",
     desc: "Lechuga, fresas, nueces, amaranto caramelizado y queso de cabra.",
     precio: 380, unidad: "pza", unidadSing: "ensalada (4 personas)", unidadPlur: "ensaladas (4 personas)",
@@ -214,7 +214,7 @@ const PLATILLOS = [
     tags: ["ligero", "queso", "elegante"], contiene: ["frutos_secos", "queso"],
   },
   {
-    id: "ens-manzana-verde", cat: "ensaladas", rol: "entrada",
+    id: "ens-manzana-verde", foto: "fotos/ensalada-manzana-verde.jpg", cat: "ensaladas", rol: "entrada",
     nombre: "Ensalada de manzana verde",
     desc: "Espinacas, manzana verde, nuez caramelizada y queso cottage.",
     precio: 380, unidad: "pza", unidadSing: "ensalada (4 personas)", unidadPlur: "ensaladas (4 personas)",
@@ -268,7 +268,7 @@ const PLATILLOS = [
   {
     id: "rosca-naranja",                 // nombre único, sin espacios ni acentos
     cat: "postres",                      // categoría donde aparece
-    foto: "fotos/rosca-naranja.jpeg",     // opcional: borra esta línea si todavía no hay foto
+    // foto: "fotos/rosca-naranja.jpeg",  // quita las // cuando agregues esta foto a la carpeta fotos
     nombre: "Rosca de naranja confitada y almendra",
     desc: "Rosca con naranja confitada.",
     precio: 220,                         // PON AQUÍ EL PRECIO
