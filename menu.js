@@ -268,7 +268,7 @@ const PLATILLOS = [
     {
     id: "rosca-naranja",                 // nombre único, sin espacios ni acentos
     cat: "postres",                      // categoría donde aparece
-    // foto: "fotos/rosca-naranja.jpeg",  // quita las // cuando agregues esta foto a la carpeta fotos
+    foto: "fotos/rosca-naranja.jpeg",  // quita las // cuando agregues esta foto a la carpeta fotos
     nombre: "Rosca de naranja confitada y almendra",
     desc: "Rosca con naranja confitada.",
     precio: 220,                         // PON AQUÍ EL PRECIO
