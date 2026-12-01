@@ -265,6 +265,17 @@ const PLATILLOS = [
     precio: 250, unidad: "pza", unidadSing: "panqué", unidadPlur: "panqués",
     tags: ["tradicional"], contiene: [],
   },
+    {
+    id: "rosca-naranja",                 // nombre único, sin espacios ni acentos
+    cat: "postres",                      // categoría donde aparece
+    // foto: "fotos/rosca-naranja.jpeg",  // quita las // cuando agregues esta foto a la carpeta fotos
+    nombre: "Rosca de naranja confitada y almendra",
+    desc: "Rosca con naranja confitada.",
+    precio: 220,                         // PON AQUÍ EL PRECIO
+    unidad: "pza", unidadSing: "rosca", unidadPlur: "roscas",
+    precioEtiqueta: "$220 · por rosca",  // cambia el número igual que arriba
+    tags: ["tradicional"], contiene: [],
+  },
   {
     id: "panque-naranja", cat: "postres",
     nombre: "Panqué de naranja Confitada",
