@@ -242,7 +242,7 @@ const PLATILLOS = [
   /* ---------------- POSTRES ---------------- */
   // POR CONFIRMAR: en la hoja hay dos precios (300 y 450) junto a la lista; supuse flan 300 y cheesecake 450.
   {
-    id: "flan", cat: "postres",
+    id: "flan", foto: "fotos/flan-napolitano.jpg", cat: "postres",
     nombre: "Flan napolitano",
     desc: "Flan napolitano.",
     precio: 230, unidad: "pza", unidadSing: "flan", unidadPlur: "flanes",
