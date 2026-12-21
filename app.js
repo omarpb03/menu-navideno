@@ -241,10 +241,15 @@ if (typeof module !== "undefined" && module.exports) {
 
 if (typeof document !== "undefined") {
 
-  const CLAVE_GUARDADO = "menu-navideno-2026";
+  /* Modo cocina: cenas-navidenas.pages.dev/?cocina — para anotar pedidos que llegan por teléfono.
+     Pide un PIN (se revisa en el Apps Script, no aquí) y guarda directo en la hoja de pedidos. */
+  const COCINA = new URLSearchParams(location.search).has("cocina");
+  const CLAVE_GUARDADO = COCINA ? "menu-navideno-2026-cocina" : "menu-navideno-2026";
+  const CLAVE_PIN = "menu-navideno-pin";
   const S = {
     cart: [],
-    form: { nombre: "", telefono: "", fecha: "", notas: "" },
+    form: { nombre: "", telefono: "", fecha: "", notas: "", anoto: "" },
+    guardando: false,
     hoja: null,       // platillo abierto en la hoja de detalle
     asist: null,      // estado del asistente
     errores: [],
@@ -283,7 +288,7 @@ if (typeof document !== "undefined") {
     $("#" + id).hidden = true;
     if (!document.querySelector(".modal:not([hidden])")) document.body.classList.remove("sin-scroll");
   }
-  function cerrarTodo() { ["hoja", "carrito", "asistente"].forEach(ocultar); }
+  function cerrarTodo() { ["hoja", "carrito", "asistente", "acceso"].forEach(ocultar); }
 
   /* Gatito chef (ilustración propia, SVG): el ayudante que recomienda platillos. */
   const GATO_SVG = `<svg class="gato" viewBox="0 0 120 124" aria-hidden="true" focusable="false">
@@ -329,6 +334,11 @@ if (typeof document !== "undefined") {
     $("#lema").textContent = CFG.lema;
     $("#fechas").textContent = CFG.avisoFechas || "";
     const f = $("#firma"); f.textContent = CFG.firma || ""; f.hidden = !CFG.firma;   // "By ..." al final de la página
+    if (COCINA) {
+      document.body.classList.add("modo-cocina");
+      document.title = "Cocina · " + CFG.titulo;
+      $("#barra-cocina").hidden = false;
+    }
   }
 
   function pintarCategorias() {
@@ -497,34 +507,148 @@ if (typeof document !== "undefined") {
         : `<p class="vacio">Aún no has agregado nada. Elige platillos del menú o deja que el asistente te recomiende.</p>`}
 
       ${S.cart.length ? `
-      <h4>Tus datos</h4>
-      <label class="campo"><span>Nombre</span>
-        <input id="f-nombre" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="${esc(f.nombre)}" placeholder="Tu nombre"></label>
-      <label class="campo"><span>Teléfono (WhatsApp)</span>
-        <input id="f-telefono" type="tel" inputmode="tel" autocomplete="tel" value="${esc(f.telefono)}" placeholder="10 dígitos"></label>
+      <h4>${COCINA ? "Datos del cliente" : "Tus datos"}</h4>
+      <label class="campo"><span>${COCINA ? "Nombre del cliente" : "Nombre"}</span>
+        <input id="f-nombre" autocomplete="${COCINA ? "off" : "name"}" autocapitalize="words" enterkeyhint="next" value="${esc(f.nombre)}" placeholder="${COCINA ? "Nombre del cliente" : "Tu nombre"}"></label>
+      <label class="campo"><span>Teléfono ${COCINA ? "<em>opcional</em>" : "(WhatsApp)"}</span>
+        <input id="f-telefono" type="tel" inputmode="tel" autocomplete="${COCINA ? "off" : "tel"}" value="${esc(f.telefono)}" placeholder="10 dígitos"></label>
 
-      <div class="aviso-recoger"><strong>Recoge tu pedido con nosotros</strong>
-        <span>${esc(CFG.notaRecoger || "")}</span></div>
+      ${COCINA ? "" : `<div class="aviso-recoger"><strong>Recoge tu pedido con nosotros</strong>
+        <span>${esc(CFG.notaRecoger || "")}</span></div>`}
 
       <fieldset class="grupo">
-        <legend>¿Qué día pasas a recoger?</legend>
+        <legend>${COCINA ? "¿Qué día recoge?" : "¿Qué día pasas a recoger?"}</legend>
         ${FECHAS.map(d => `<label class="opcion"><input type="radio" name="fecha" value="${d}" ${f.fecha === d ? "checked" : ""}><span>${esc(cap(fechaLarga(d)))}</span></label>`).join("")}
       </fieldset>
-      <p class="chico">${esc(CFG.avisoFechas || "")}</p>
+      ${COCINA ? "" : `<p class="chico">${esc(CFG.avisoFechas || "")}</p>`}
 
-      <label class="campo"><span>Notas generales <em>opcional</em></span>
-        <textarea id="f-notas" rows="2" placeholder="Alergias, comentarios…">${esc(f.notas)}</textarea></label>
+      <label class="campo"><span>Notas ${COCINA ? "" : "generales "}<em>opcional</em></span>
+        <textarea id="f-notas" rows="2" placeholder="${COCINA ? "Anticipo, hora, alergias, algo especial…" : "Alergias, comentarios…"}">${esc(f.notas)}</textarea></label>
+      ${COCINA ? `<label class="campo"><span>¿Quién lo anotó? <em>opcional</em></span>
+        <input id="f-anoto" autocapitalize="words" value="${esc(f.anoto)}" placeholder="Tu nombre"></label>` : ""}
 
       ${S.errores.length ? `<ul class="errores" id="errores">${S.errores.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
       ${S.enviado ? `<p class="exito">Se abrió WhatsApp con tu pedido. Presiona <b>Enviar</b> allá para terminar. Si no se abrió, usa “Copiar pedido”.</p>` : ""}
 
-      <button class="btn btn-suave" data-acc="copiar">Copiar pedido</button>
+      ${COCINA ? "" : `<button class="btn btn-suave" data-acc="copiar">Copiar pedido</button>`}
       <button class="btn btn-texto" data-acc="vaciar">Vaciar pedido</button>` : `
       <button class="btn btn-primario" data-acc="cerrar">Ver el menú</button>
       <button class="btn btn-suave" data-acc="asistente">Ayúdame a elegir</button>`}`;
-    const pie = S.cart.length
+    const pie = !S.cart.length ? "" : COCINA
+      ? `<button class="btn btn-primario" data-acc="guardar" ${S.guardando ? "disabled" : ""}><span>${S.guardando ? "Guardando…" : "Guardar pedido"}</span><strong>${dinero(totalCarrito(S.cart))}</strong></button>`
+      : S.cart.length
       ? `<button class="btn btn-whats" data-acc="enviar"><span>Enviar por WhatsApp</span><strong>${dinero(totalCarrito(S.cart))}</strong></button>` : "";
     pintarPanel("carrito", cuerpo, pie);
+  }
+
+  /* ---------- registro de pedidos (opcional) ----------
+     Si en menu.js pones CONFIG.registro con la URL de tu Google Apps Script,
+     cada pedido enviado se guarda en tu Google Sheet (una fila por platillo). */
+  let ultimoRegistro = "";
+  function registrarPedido(origen) {
+    if (!CFG.registro) return;
+    const firma = JSON.stringify([S.cart, S.form]);
+    if (firma === ultimoRegistro) return;            // evita duplicados si presionan dos veces
+    ultimoRegistro = firma;
+    try {
+      fetch(CFG.registro, {
+        method: "POST", mode: "no-cors", keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(datosPedido(origen)),
+      }).catch(() => {});
+    } catch (e) { /* si falla, el pedido sigue normal */ }
+  }
+
+  function datosPedido(origen) {
+    return {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      origen,
+      nombre: S.form.nombre.trim(),
+      telefono: S.form.telefono.trim(),
+      fecha: S.form.fecha,
+      notas: (S.form.notas || "").trim(),
+      total: totalCarrito(S.cart),
+      lineas: S.cart.map(l => {
+        const p = POR_ID[l.id];
+        const c = D.CATEGORIAS.find(x => x.id === p.cat);
+        return {
+          platillo: p.nombre, categoria: c ? c.nombre : p.cat,
+          opciones: textoOpciones(p, l.opts), cantidad: l.qty,
+          unidad: p.unidad === "pza" ? p.unidadPlur : p.unidad,
+          subtotal: totalLinea(l), nota: l.nota || "",
+        };
+      }),
+    };
+  }
+
+  /* ---------- modo cocina: PIN y guardado ---------- */
+  function leerPin() { try { return localStorage.getItem(CLAVE_PIN) || ""; } catch (e) { return ""; } }
+  function ponerPin(p) { try { p ? localStorage.setItem(CLAVE_PIN, p) : localStorage.removeItem(CLAVE_PIN); } catch (e) { /* nada */ } }
+
+  async function llamarRegistro(datos) {
+    const r = await fetch(CFG.registro, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(datos),
+    });
+    return r.json();
+  }
+
+  function abrirAcceso(error) {
+    const cuerpo = `<h3>Modo cocina</h3>
+      <p class="chico">Aquí se anotan los pedidos que llegan por teléfono. Escribe el PIN para continuar.</p>
+      ${CFG.registro ? `<label class="campo"><span>PIN</span>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></label>`
+        : `<p class="errores">Falta poner la dirección del registro (registro: "...") en menu.js.</p>`}
+      ${error ? `<p class="error">${esc(error)}</p>` : ""}`;
+    pintarPanel("acceso", cuerpo, CFG.registro ? `<button class="btn btn-primario" data-acc="pin-entrar"><span>Entrar</span></button>` : "");
+    mostrar("acceso");
+    const i = $("#pin"); if (i) i.focus();
+  }
+
+  async function entrarCocina() {
+    const pin = ($("#pin") || {}).value || "";
+    if (!pin.trim()) return abrirAcceso("Escribe el PIN.");
+    const b = $("#acceso-panel .pie .btn"); if (b) { b.disabled = true; b.firstElementChild.textContent = "Revisando…"; }
+    try {
+      const res = await llamarRegistro({ accion: "verificar", pin: pin.trim() });
+      if (res.ok) { ponerPin(pin.trim()); ocultar("acceso"); aviso("Listo, ya puedes anotar pedidos."); }
+      else abrirAcceso("PIN incorrecto.");
+    } catch (e) { abrirAcceso("No hay conexión con la hoja. Revisa tu internet."); }
+  }
+
+  function validarCocina() {
+    const e = [];
+    if (!S.cart.length) e.push("Agrega al menos un platillo.");
+    if (S.form.nombre.trim().length < 2) e.push("Escribe el nombre del cliente.");
+    if (!FECHAS.includes(S.form.fecha)) e.push("Elige qué día recoge.");
+    return e;
+  }
+
+  async function guardarCocina() {
+    if (S.guardando) return;
+    S.errores = validarCocina();
+    if (S.errores.length) {
+      pintarCarrito();
+      const e = $("#errores"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    const pin = leerPin();
+    if (!pin) { abrirAcceso(); return; }
+    S.guardando = true; pintarCarrito();
+    try {
+      const res = await llamarRegistro({ ...datosPedido("telefono"), pin, anoto: S.form.anoto.trim() });
+      if (res.ok) {
+        const quien = S.form.nombre.trim();
+        S.cart = []; S.form = { ...S.form, nombre: "", telefono: "", fecha: "", notas: "" };
+        guardar(); pintarBarra(); ocultar("carrito");
+        aviso(`Pedido de ${quien} guardado en la hoja`);
+      } else if (res.error === "pin") {
+        ponerPin(""); abrirAcceso("El PIN cambió. Escríbelo de nuevo y vuelve a guardar.");
+      } else S.errores = ["No se pudo guardar. Inténtalo otra vez."];
+    } catch (e) {
+      S.errores = ["No se guardó: revisa tu conexión a internet e inténtalo otra vez. El pedido sigue aquí."];
+    }
+    S.guardando = false;
+    if (!$("#carrito").hidden) pintarCarrito();
   }
 
   function enviarPedido() {
@@ -538,6 +662,7 @@ if (typeof document !== "undefined") {
       aviso("Falta configurar el número de WhatsApp en menu.js");
       return;
     }
+    registrarPedido("whatsapp");
     const texto = mensajePedido(S.cart, S.form);
     const num = CFG.whatsapp.replace(/\D/g, "");
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
@@ -547,6 +672,7 @@ if (typeof document !== "undefined") {
   async function copiarPedido() {
     S.errores = validarPedido(S.cart, S.form);
     if (S.errores.length) { pintarCarrito(); return; }
+    registrarPedido("copiado");
     const texto = mensajePedido(S.cart, S.form);
     try { await navigator.clipboard.writeText(texto); aviso("Pedido copiado. Pégalo en WhatsApp."); }
     catch (e) { window.prompt("Copia tu pedido:", texto); }
@@ -691,6 +817,8 @@ if (typeof document !== "undefined") {
       case "vaciar": if (window.confirm("¿Vaciar todo tu pedido?")) { S.cart = []; S.enviado = false; guardar(); pintarBarra(); pintarCarrito(); } break;
       case "enviar": enviarPedido(); break;
       case "copiar": copiarPedido(); break;
+      case "guardar": guardarCocina(); break;
+      case "pin-entrar": entrarCocina(); break;
 
       case "as-uno": S.asist.resp.ocasion = el.dataset.v; S.asist.paso++; pintarAsistente(); break;
       case "as-menos": S.asist.resp.personas = Math.max(1, S.asist.resp.personas - 1); pintarAsistente(); break;
@@ -744,16 +872,20 @@ if (typeof document !== "undefined") {
   document.addEventListener("input", ev => {
     const t = ev.target;
     if (t.id === "hoja-nota" && S.hoja) S.hoja.nota = t.value;
-    const mapa = { "f-nombre": "nombre", "f-telefono": "telefono", "f-notas": "notas" };
+    const mapa = { "f-nombre": "nombre", "f-telefono": "telefono", "f-notas": "notas", "f-anoto": "anoto" };
     if (mapa[t.id]) { S.form[mapa[t.id]] = t.value; guardar(); }
   });
 
-  document.addEventListener("keydown", ev => { if (ev.key === "Escape") cerrarTodo(); });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") cerrarTodo();
+    if (ev.key === "Enter" && ev.target.id === "pin") { ev.preventDefault(); entrarCocina(); }
+  });
 
   /* ---------- inicio ---------- */
   function iniciar() {
     cargarGuardado();
     pintarPortada(); pintarCategorias(); pintarMenu(); vigilarCategorias(); pintarBarra(); ponerGatos();
+    if (COCINA && !leerPin()) abrirAcceso();
   }
   iniciar();
 }

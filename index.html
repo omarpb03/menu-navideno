@@ -157,7 +157,7 @@
   .campo>span{display:block;font-weight:600;margin-bottom:.1rem;font-size:.85rem;color:var(--suave)}
   .campo small{display:block;color:var(--suave);margin-top:.3rem}
   /* campos con línea inferior, como en la referencia */
-  input[type=text],input:not([type]),input[type=tel],input[type=date],select,textarea{width:100%;border:0;border-bottom:1.5px solid #8c8c8c;
+  input[type=text],input:not([type]),input[type=tel],input[type=password],input[type=date],select,textarea{width:100%;border:0;border-bottom:1.5px solid #8c8c8c;
      border-radius:0;padding:.75rem .1rem;min-height:48px;background:transparent;font-size:16px}
   input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--rosa)}
   textarea{resize:vertical}
@@ -199,6 +199,13 @@
 
   .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(.9rem + env(safe-area-inset-top));z-index:30;
          background:var(--tinta);color:#fff;padding:.7rem 1.2rem;border-radius:999px;max-width:92vw;text-align:center;font-size:.9rem}
+  /* ---------- modo cocina (?cocina) ---------- */
+  .modo-cocina .portada{display:none}
+  .barra-cocina{display:flex;justify-content:space-between;align-items:center;gap:1rem;background:#24302a;color:#fff;
+       padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem;font-weight:600;font-size:.9rem}
+  .barra-cocina span{display:block;font-weight:400;font-size:.78rem;opacity:.8}
+  .barra-cocina a{color:#fff;font-size:.85rem;padding:.6rem .2rem;min-height:44px;display:flex;align-items:center}
+  .btn[disabled]{opacity:.65}
   .firma{font-family:var(--logo);font-weight:700;font-size:1.05rem;color:var(--rosa);margin:1.2rem 0 0}
   footer{max-width:980px;margin:2.5rem auto 0;padding:0 1.2rem;color:var(--suave);font-size:.8rem;text-align:center}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -217,6 +224,10 @@
   </div>
 </header>
 
+<div class="barra-cocina" id="barra-cocina" hidden>
+  <div>Modo cocina<span>Pedidos por teléfono · se guardan en la hoja</span></div>
+  <a href="./">Salir</a>
+</div>
 <nav class="cats" id="cats" aria-label="Categorías del menú"></nav>
 <main id="menu"></main>
 <footer>Los precios son por kilo, litro o pieza según se indica. El total final y la disponibilidad se confirman por WhatsApp.<p class="firma" id="firma" hidden></p></footer>
@@ -239,6 +250,7 @@
 <div class="modal" id="hoja" hidden role="dialog" aria-modal="true" aria-label="Detalle del platillo"><div class="panel" id="hoja-panel"></div></div>
 <div class="modal" id="carrito" hidden role="dialog" aria-modal="true" aria-label="Mi pedido"><div class="panel" id="carrito-panel"></div></div>
 <div class="modal" id="asistente" hidden role="dialog" aria-modal="true" aria-label="Asistente para elegir"><div class="panel" id="asistente-panel"></div></div>
+<div class="modal" id="acceso" hidden role="dialog" aria-modal="true" aria-label="Modo cocina"><div class="panel" id="acceso-panel"></div></div>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
 <script src="menu.js"></script>

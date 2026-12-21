@@ -17,6 +17,7 @@ const CONFIG = {
   notaRecoger: "Te enviamos la dirección por WhatsApp al confirmar tu pedido.",
   // Texto al final de la página. Déjalo vacío ("") para no mostrarlo.
   firma: "By Rosario y Josefina",     // ← CAMBIA ESTO por sus nombres
+  registro: "https://script.google.com/macros/s/AKfycbxxFNC51PSHoTRJrn_N511er-UU1NwKMcxZ6_uN4KMWRixjII2HHnmNn2K3nNDEXNgNjQ/exec",
 
   pedidoMinimo: 0,                    // en pesos; 0 = sin mínimo
 };
