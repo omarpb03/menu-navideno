@@ -13,7 +13,7 @@ const CONFIG = {
 
   // Fechas de entrega disponibles (formato AAAA-MM-DD)
   fechasEntrega: ["2026-12-24", "2026-12-31"],
-  avisoFechas: "Entregas el 24 y el 31 de diciembre, para recoger en casa. Recibimos pedidos hasta el 20 de diciembre.",
+  avisoFechas: "Entregas el 24 y el 31 de diciembre, para recoger en casa. ¡Pide ya!",
   notaRecoger: "Te enviamos la dirección por WhatsApp al confirmar tu pedido.",
   // Texto al final de la página. Déjalo vacío ("") para no mostrarlo.
   firma: "By Rosario y Josefina",     // ← CAMBIA ESTO por sus nombres
@@ -134,7 +134,7 @@ const PLATILLOS = [
     foto: "fotos/pollo-relleno.jpg",   // sin "rol": el asistente no lo propone (faltan porciones)
     nombre: "Pollo relleno",
     desc: "Pollo relleno, listo para la mesa.",
-    precio: 680, unidad: "pza", unidadSing: "pollo", unidadPlur: "pollos",   // POR CONFIRMAR: $900 por pollo
+    precio: 900, unidad: "pza", unidadSing: "pollo", unidadPlur: "pollos",
     precioEtiqueta: "$900 · por pollo",
     tags: ["tradicional"], contiene: [],
   },
