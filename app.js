@@ -250,6 +250,7 @@ if (typeof document !== "undefined") {
     cart: [],
     form: { nombre: "", telefono: "", fecha: "", notas: "", anoto: "" },
     guardando: false,
+    idPedido: "",     // modo cocina: se conserva si hay que reintentar el guardado
     hoja: null,       // platillo abierto en la hoja de detalle
     asist: null,      // estado del asistente
     errores: [],
@@ -288,7 +289,10 @@ if (typeof document !== "undefined") {
     $("#" + id).hidden = true;
     if (!document.querySelector(".modal:not([hidden])")) document.body.classList.remove("sin-scroll");
   }
-  function cerrarTodo() { ["hoja", "carrito", "asistente", "acceso"].forEach(ocultar); }
+  function cerrarTodo() {
+    if (COCINA && !$("#hoja").hidden) { history.back(); return; }   // al regresar se cierra la hoja
+    ["hoja", "carrito", "asistente", "acceso"].forEach(ocultar);
+  }
 
   /* Gatito chef (ilustración propia, SVG): el ayudante que recomienda platillos. */
   const GATO_SVG = `<svg class="gato" viewBox="0 0 120 124" aria-hidden="true" focusable="false">
@@ -334,11 +338,6 @@ if (typeof document !== "undefined") {
     $("#lema").textContent = CFG.lema;
     $("#fechas").textContent = CFG.avisoFechas || "";
     const f = $("#firma"); f.textContent = CFG.firma || ""; f.hidden = !CFG.firma;   // "By ..." al final de la página
-    if (COCINA) {
-      document.body.classList.add("modo-cocina");
-      document.title = "Cocina · " + CFG.titulo;
-      $("#barra-cocina").hidden = false;
-    }
   }
 
   function pintarCategorias() {
@@ -453,7 +452,7 @@ if (typeof document !== "undefined") {
 
   function actualizarHoja() {
     const { p, opts, qty } = S.hoja;
-    $("#hoja-qty").textContent = textoCantidad(p, qty);
+    $("#hoja-qty").textContent = COCINA ? cap(cantidadHablada(p, qty)) : textoCantidad(p, qty);
     $("#hoja-total").textContent = dinero(r2(precioUnit(p, opts) * qty));
   }
 
@@ -507,36 +506,32 @@ if (typeof document !== "undefined") {
         : `<p class="vacio">Aún no has agregado nada. Elige platillos del menú o deja que el asistente te recomiende.</p>`}
 
       ${S.cart.length ? `
-      <h4>${COCINA ? "Datos del cliente" : "Tus datos"}</h4>
-      <label class="campo"><span>${COCINA ? "Nombre del cliente" : "Nombre"}</span>
-        <input id="f-nombre" autocomplete="${COCINA ? "off" : "name"}" autocapitalize="words" enterkeyhint="next" value="${esc(f.nombre)}" placeholder="${COCINA ? "Nombre del cliente" : "Tu nombre"}"></label>
-      <label class="campo"><span>Teléfono ${COCINA ? "<em>opcional</em>" : "(WhatsApp)"}</span>
-        <input id="f-telefono" type="tel" inputmode="tel" autocomplete="${COCINA ? "off" : "tel"}" value="${esc(f.telefono)}" placeholder="10 dígitos"></label>
+      <h4>Tus datos</h4>
+      <label class="campo"><span>Nombre</span>
+        <input id="f-nombre" autocomplete="name" autocapitalize="words" enterkeyhint="next" value="${esc(f.nombre)}" placeholder="Tu nombre"></label>
+      <label class="campo"><span>Teléfono (WhatsApp)</span>
+        <input id="f-telefono" type="tel" inputmode="tel" autocomplete="tel" value="${esc(f.telefono)}" placeholder="10 dígitos"></label>
 
-      ${COCINA ? "" : `<div class="aviso-recoger"><strong>Recoge tu pedido con nosotros</strong>
-        <span>${esc(CFG.notaRecoger || "")}</span></div>`}
+      <div class="aviso-recoger"><strong>Recoge tu pedido con nosotros</strong>
+        <span>${esc(CFG.notaRecoger || "")}</span></div>
 
       <fieldset class="grupo">
-        <legend>${COCINA ? "¿Qué día recoge?" : "¿Qué día pasas a recoger?"}</legend>
+        <legend>¿Qué día pasas a recoger?</legend>
         ${FECHAS.map(d => `<label class="opcion"><input type="radio" name="fecha" value="${d}" ${f.fecha === d ? "checked" : ""}><span>${esc(cap(fechaLarga(d)))}</span></label>`).join("")}
       </fieldset>
-      ${COCINA ? "" : `<p class="chico">${esc(CFG.avisoFechas || "")}</p>`}
+      <p class="chico">${esc(CFG.avisoFechas || "")}</p>
 
-      <label class="campo"><span>Notas ${COCINA ? "" : "generales "}<em>opcional</em></span>
-        <textarea id="f-notas" rows="2" placeholder="${COCINA ? "Anticipo, hora, alergias, algo especial…" : "Alergias, comentarios…"}">${esc(f.notas)}</textarea></label>
-      ${COCINA ? `<label class="campo"><span>¿Quién lo anotó? <em>opcional</em></span>
-        <input id="f-anoto" autocapitalize="words" value="${esc(f.anoto)}" placeholder="Tu nombre"></label>` : ""}
+      <label class="campo"><span>Notas generales <em>opcional</em></span>
+        <textarea id="f-notas" rows="2" placeholder="Alergias, comentarios…">${esc(f.notas)}</textarea></label>
 
       ${S.errores.length ? `<ul class="errores" id="errores">${S.errores.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
       ${S.enviado ? `<p class="exito">Se abrió WhatsApp con tu pedido. Presiona <b>Enviar</b> allá para terminar. Si no se abrió, usa “Copiar pedido”.</p>` : ""}
 
-      ${COCINA ? "" : `<button class="btn btn-suave" data-acc="copiar">Copiar pedido</button>`}
+      <button class="btn btn-suave" data-acc="copiar">Copiar pedido</button>
       <button class="btn btn-texto" data-acc="vaciar">Vaciar pedido</button>` : `
       <button class="btn btn-primario" data-acc="cerrar">Ver el menú</button>
       <button class="btn btn-suave" data-acc="asistente">Ayúdame a elegir</button>`}`;
-    const pie = !S.cart.length ? "" : COCINA
-      ? `<button class="btn btn-primario" data-acc="guardar" ${S.guardando ? "disabled" : ""}><span>${S.guardando ? "Guardando…" : "Guardar pedido"}</span><strong>${dinero(totalCarrito(S.cart))}</strong></button>`
-      : S.cart.length
+    const pie = S.cart.length
       ? `<button class="btn btn-whats" data-acc="enviar"><span>Enviar por WhatsApp</span><strong>${dinero(totalCarrito(S.cart))}</strong></button>` : "";
     pintarPanel("carrito", cuerpo, pie);
   }
@@ -559,9 +554,11 @@ if (typeof document !== "undefined") {
     } catch (e) { /* si falla, el pedido sigue normal */ }
   }
 
+  const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
   function datosPedido(origen) {
     return {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: S.idPedido || nuevoId(),
       origen,
       nombre: S.form.nombre.trim(),
       telefono: S.form.telefono.trim(),
@@ -610,45 +607,267 @@ if (typeof document !== "undefined") {
     const b = $("#acceso-panel .pie .btn"); if (b) { b.disabled = true; b.firstElementChild.textContent = "Revisando…"; }
     try {
       const res = await llamarRegistro({ accion: "verificar", pin: pin.trim() });
-      if (res.ok) { ponerPin(pin.trim()); ocultar("acceso"); aviso("Listo, ya puedes anotar pedidos."); }
+      if (res.ok) {
+        ponerPin(pin.trim()); ocultar("acceso");
+        if (C.guardarAlEntrar) { C.guardarAlEntrar = false; guardarCocina(); }   // venía de presionar Guardar
+        else aviso("Listo, ya puedes anotar pedidos.");
+      }
       else abrirAcceso("PIN incorrecto.");
     } catch (e) { abrirAcceso("No hay conexión con la hoja. Revisa tu internet."); }
   }
 
-  function validarCocina() {
-    const e = [];
-    if (!S.cart.length) e.push("Agrega al menos un platillo.");
-    if (S.form.nombre.trim().length < 2) e.push("Escribe el nombre del cliente.");
-    if (!FECHAS.includes(S.form.fecha)) e.push("Elige qué día recoge.");
-    return e;
+  /* ---------- modo cocina: pantalla propia en tres pasos ----------
+     1) ¿Qué va a pedir?  2) ¿Para quién es?  3) Revisa el pedido  →  Pedido guardado.
+     Cada paso queda en el historial, así el botón Atrás del celular regresa un paso. */
+  const PASOS = { 1: "¿Qué va a pedir?", 2: "¿Para quién es?", 3: "Revisa el pedido" };
+  const C = { paso: 1, busca: "", pendiente: false, editarAnoto: false, guardado: null, guardarAlEntrar: false };
+
+  const sinAcentos = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  /* Cantidades como se dicen por teléfono: "1 kilo y medio", "medio litro", "2 flanes". */
+  function cantidadHablada(p, qty) {
+    if (p.unidad === "pza") return textoCantidad(p, qty);
+    const u = p.unidad === "lt" ? "litro" : "kilo";
+    if (qty === 0.5) return `medio ${u}`;
+    const n = Math.floor(qty);
+    if (qty === n) return `${n} ${u}${n === 1 ? "" : "s"}`;
+    if (qty === n + 0.5) return `${n} ${u}${n === 1 ? "" : "s"} y medio`;
+    return `${qty} ${u}s`;
+  }
+  /* Usa siempre el precio con el que se cobra (precio), no la etiqueta. */
+  function precioHablado(p) {
+    const u = p.unidad === "kg" ? "kilo" : p.unidad === "lt" ? "litro" : p.unidadSing;
+    const varia = (p.opciones || []).some(g => g.elecciones.some(e => e.extra));
+    return `${varia ? "Desde " : ""}${dinero(p.precio)} por ${u}`;
+  }
+
+  function irPaso(n) { history.pushState({ paso: n }, ""); verPaso(n); }
+  function verPaso(n) {
+    if (n === 4 && !C.guardado) n = 1;
+    if ((n === 2 || n === 3) && !S.cart.length) n = 1;
+    C.paso = n;
+    pintarCocina();
+    window.scrollTo(0, 0);
+  }
+
+  function pintarCocina() {
+    const cuerpo = { 1: cocinaPlatillos, 2: cocinaCliente, 3: cocinaRevisar, 4: cocinaListo }[C.paso]();
+    $("#cocina").innerHTML = (C.paso === 4 ? "" : `<header class="co-cab">
+        ${C.paso > 1 ? `<button class="co-atras" data-acc="co-paso" data-n="${C.paso - 1}">Atrás</button>` : ""}
+        <div><span>Paso ${C.paso} de 3</span><h1>${PASOS[C.paso]}</h1></div>
+      </header>`) + `<div class="co-cuerpo">${cuerpo}</div><div class="co-pie" id="co-pie"></div>`;
+    if (C.paso === 1) pintarListaCocina();
+    pintarPieCocina();
+  }
+
+  function pintarPieCocina() {
+    const total = dinero(totalCarrito(S.cart));
+    const boton = (acc, texto, extra = "") => `<button class="btn co-btn" data-acc="${acc}" ${extra}><span>${texto}</span><strong>${total}</strong></button>`;
+    const errores = C.paso === 3 && S.errores.length ? `<p class="co-error" role="alert">${S.errores.map(esc).join(" ")}</p>` : "";
+    $("#co-pie").innerHTML =
+      C.paso === 1 ? (S.cart.length ? boton("co-paso", "Continuar", 'data-n="2"') : `<p class="co-guia">Toca un platillo para agregarlo</p>`)
+      : C.paso === 2 ? boton("co-a-revisar", "Continuar")
+      : C.paso === 3 ? errores + boton("guardar", S.guardando ? "Guardando…" : "Guardar pedido", S.guardando ? "disabled" : "")
+      : `<button class="btn co-btn co-centro" data-acc="co-otro">Anotar otro pedido</button>`;
+  }
+
+  /* Paso 1: lista corrida de platillos, sin fotos, con buscador. */
+  function cocinaPlatillos() {
+    const quien = S.form.nombre.trim();
+    return `${C.pendiente ? `<div class="co-aviso"><strong>Quedó un pedido sin guardar${quien ? ` de ${esc(quien)}` : ""}</strong>
+        <button class="btn co-btn co-centro" data-acc="co-seguir">Seguir con ese pedido</button>
+        <button class="btn co-btn2" data-acc="co-nuevo">Borrarlo y empezar otro</button></div>` : ""}
+      <input class="co-busca" id="co-busca" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar platillo" aria-label="Buscar platillo" value="${esc(C.busca)}">
+      <div id="co-lista"></div>
+      <p class="co-salir"><a href="./">Ver la página de clientes</a></p>`;
+  }
+  function pintarListaCocina() {
+    const q = sinAcentos(C.busca.trim());
+    const html = CATS.map(c => {
+      const items = MENU.filter(p => p.cat === c.id && (!q || sinAcentos(p.nombre).includes(q)));
+      return items.length ? `<h2>${esc(c.nombre)}</h2>${items.map(p => {
+        const lleva = S.cart.filter(l => l.id === p.id).reduce((s, l) => r2(s + l.qty), 0);
+        return `<button class="co-fila ${lleva ? "lleva" : ""}" data-acc="abrir" data-id="${p.id}">
+          <span><strong>${esc(p.nombre)}</strong><small>${esc(precioHablado(p))}</small>
+          ${lleva ? `<b>Lleva ${esc(cantidadHablada(p, lleva))}</b>` : ""}</span><i aria-hidden="true">+</i></button>`;
+      }).join("")}` : "";
+    }).join("");
+    $("#co-lista").innerHTML = html || `<p class="co-nada">No hay ningún platillo con ese nombre.</p>`;
+  }
+
+  /* Hoja de un platillo. "i" es la línea del pedido si se está cambiando una que ya estaba.
+     Las opciones empiezan sin marcar, para que nadie guarde una salsa que el cliente no pidió. */
+  function abrirHojaCocina(id, i) {
+    const l = i === undefined ? null : S.cart[i];
+    const p = POR_ID[id];
+    S.hoja = { p, i, opts: l ? { ...l.opts } : {}, qty: l ? l.qty : Math.max(minDe(p), 1), nota: l ? l.nota : "" };
+    limpiarPanel("hoja");
+    const grupos = (p.opciones || []).map(g => `<fieldset class="grupo"><legend>${esc(g.titulo)}</legend>
+      <div class="co-opciones">${g.elecciones.map(el => {
+        const sel = S.hoja.opts[g.id];
+        const on = g.multiple ? (sel || []).includes(el.nombre) : sel === el.nombre;
+        return `<label class="opcion"><input type="${g.multiple ? "checkbox" : "radio"}" name="g-${g.id}" data-grupo="${g.id}" value="${esc(el.nombre)}" ${on ? "checked" : ""}>
+          <span>${esc(el.nombre)}${el.extra ? ` <small>+${dinero(el.extra)}</small>` : ""}</span></label>`;
+      }).join("")}</div></fieldset>`).join("");
+    pintarPanel("hoja", `<h3>${esc(p.nombre)}</h3><p class="desc-hoja">${esc(precioHablado(p))}</p>
+      ${grupos}
+      <div class="grupo"><span class="etiqueta">¿Cuánto?</span>
+        <div class="paso co-cantidad">
+          <button class="btn-paso" data-acc="hoja-menos" aria-label="Menos">−</button>
+          <output id="hoja-qty" aria-live="polite"></output>
+          <button class="btn-paso" data-acc="hoja-mas" aria-label="Más">+</button>
+        </div></div>
+      <label class="grupo"><span class="etiqueta">Nota <em>si hace falta</em></span>
+        <input id="hoja-nota" autocomplete="off" maxlength="200" placeholder="Ej. sin picante" value="${esc(S.hoja.nota)}"></label>
+      ${l ? `<button class="btn co-btn2" data-acc="co-quitar">Quitar del pedido</button>` : ""}`,
+      `<p class="co-error" id="hoja-error" role="alert" hidden></p>
+       <button class="btn co-btn" data-acc="hoja-agregar"><span>${l ? "Guardar cambio" : "Agregar"}</span><strong id="hoja-total"></strong></button>`);
+    actualizarHoja();
+    history.pushState({ paso: C.paso, hoja: true }, "");
+    mostrar("hoja");
+  }
+  function agregarDesdeHojaCocina() {
+    const { p, i, opts, qty, nota } = S.hoja;
+    const faltan = opcionesFaltantes(p, opts);
+    if (faltan.length) {
+      const e = $("#hoja-error");
+      e.textContent = `Falta elegir: ${faltan.join(" y ").toLowerCase()}.`;
+      e.hidden = false;
+      return;
+    }
+    const linea = { id: p.id, qty, opts, nota: nota.trim() };
+    if (i === undefined) agregarAlCarrito(S.cart, linea);
+    else {
+      S.cart.splice(i, 1);
+      if (S.cart.some(l => claveLinea(l) === claveLinea(linea))) agregarAlCarrito(S.cart, linea);
+      else S.cart.splice(i, 0, linea);
+    }
+    C.busca = ""; C.pendiente = false;
+    guardar();
+    aviso(i === undefined ? `Agregado: ${p.nombre}` : "Cambio guardado");
+    cerrarTodo();
+  }
+
+  /* Paso 2: datos del cliente. */
+  function cocinaCliente() {
+    const f = S.form;
+    const falta = campo => S.errores.includes(campo);
+    return `<label class="co-campo"><span>Nombre del cliente</span>
+        <input id="f-nombre" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${esc(f.nombre)}">
+        ${falta("nombre") ? `<b class="co-error" role="alert">Escribe el nombre del cliente.</b>` : ""}</label>
+      <fieldset class="grupo co-campo"><legend>¿Qué día recoge?</legend>
+        ${FECHAS.map(d => `<label class="opcion"><input type="radio" name="fecha" value="${d}" ${f.fecha === d ? "checked" : ""}><span>${esc(cap(fechaLarga(d)))}</span></label>`).join("")}
+        ${falta("fecha") ? `<b class="co-error" role="alert">Elige el día.</b>` : ""}</fieldset>
+      <label class="co-campo"><span>Teléfono <em>opcional</em></span>
+        <input id="f-telefono" type="tel" inputmode="tel" autocomplete="off" value="${esc(f.telefono)}" placeholder="10 números"></label>
+      <label class="co-campo"><span>Notas <em>opcional</em></span>
+        <textarea id="f-notas" rows="2" placeholder="Anticipo, hora, alergias">${esc(f.notas)}</textarea></label>
+      ${f.anoto.trim() && !C.editarAnoto
+        ? `<p class="co-anoto">Lo anota <strong>${esc(f.anoto)}</strong> <button class="quitar" data-acc="co-anoto">Cambiar</button></p>`
+        : `<label class="co-campo"><span>¿Quién lo anota? <em>opcional, se queda guardado en este celular</em></span>
+        <input id="f-anoto" autocomplete="off" autocapitalize="words" value="${esc(f.anoto)}"></label>`}`;
+  }
+  function quitarErrorCampo(el) {
+    const e = COCINA && el.closest(".co-campo") && el.closest(".co-campo").querySelector(".co-error");
+    if (e) e.remove();
+  }
+  function pasarARevisar() {
+    S.errores = [];
+    if (S.form.nombre.trim().length < 2) S.errores.push("nombre");
+    if (!FECHAS.includes(S.form.fecha)) S.errores.push("fecha");
+    if (S.errores.length) {
+      pintarCocina();
+      $("#cocina .co-campo .co-error").parentElement.scrollIntoView({ block: "center" });
+      return;
+    }
+    C.editarAnoto = false;
+    irPaso(3);
+  }
+
+  /* Paso 3: resumen para leérselo al cliente. */
+  function cocinaRevisar() {
+    const f = S.form, digitos = f.telefono.replace(/\D/g, "").length;
+    return `<p class="co-guia">Léele el pedido al cliente antes de guardarlo.</p>
+      <section class="co-caja"><div class="co-linea"><div><strong>${esc(f.nombre)}</strong>
+          <span>Recoge el ${esc(fechaLarga(f.fecha))}</span>
+          ${f.telefono.trim() ? `<span>Tel. ${esc(f.telefono)}</span>` : ""}
+          ${digitos && digitos < 10 ? `<b class="co-error">Al teléfono le faltan números (tiene ${digitos}).</b>` : ""}
+          ${f.notas.trim() ? `<span>Nota: ${esc(f.notas)}</span>` : ""}</div>
+        <button class="co-cambiar" data-acc="co-paso" data-n="2" aria-label="Cambiar datos del cliente">Cambiar</button></div></section>
+      <section class="co-caja">${S.cart.map((l, i) => {
+        const p = POR_ID[l.id], o = textoOpciones(p, l.opts);
+        return `<div class="co-linea"><div><strong>${esc(p.nombre)}</strong>
+            <span>${esc(cap(cantidadHablada(p, l.qty)))} · ${dinero(totalLinea(l))}</span>
+            ${o ? `<span>${esc(o)}</span>` : ""}${l.nota ? `<span>Nota: ${esc(l.nota)}</span>` : ""}</div>
+          <button class="co-cambiar" data-acc="co-editar" data-i="${i}" aria-label="Cambiar ${esc(p.nombre)}">Cambiar</button></div>`;
+      }).join("")}
+        <div class="co-total"><span>Total</span><strong>${dinero(totalCarrito(S.cart))}</strong></div></section>
+      <button class="btn co-btn2" data-acc="co-paso" data-n="1">Agregar otro platillo</button>
+      <button class="btn btn-texto" data-acc="co-nuevo">Borrar todo el pedido</button>`;
+  }
+
+  function cocinaListo() {
+    const g = C.guardado;
+    return `<div class="co-listo" role="status">
+      <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.4 3.4L17 9"/></svg>
+      <h1>Pedido guardado</h1><p><strong>${esc(g.nombre)}</strong><br>${esc(cap(fechaLarga(g.fecha)))}<br>${dinero(g.total)}</p></div>`;
+  }
+
+  function limpiarPedidoCocina() {
+    S.cart = []; S.errores = []; S.idPedido = "";
+    S.form = { ...S.form, nombre: "", telefono: "", fecha: "", notas: "" };
+    C.busca = ""; C.pendiente = false;
+    guardar();
   }
 
   async function guardarCocina() {
     if (S.guardando) return;
-    S.errores = validarCocina();
-    if (S.errores.length) {
-      pintarCarrito();
-      const e = $("#errores"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
     const pin = leerPin();
-    if (!pin) { abrirAcceso(); return; }
-    S.guardando = true; pintarCarrito();
+    if (!pin) { C.guardarAlEntrar = true; abrirAcceso(); return; }
+    S.errores = []; S.guardando = true; pintarPieCocina();
+    // Mismo ID si se reintenta: si quedara repetido en la hoja, se nota.
+    S.idPedido = S.idPedido || nuevoId();
+    // Copia de lo que se manda: es lo que se confirma en la pantalla final.
+    const pedido = { nombre: S.form.nombre.trim(), fecha: S.form.fecha, total: totalCarrito(S.cart) };
     try {
       const res = await llamarRegistro({ ...datosPedido("telefono"), pin, anoto: S.form.anoto.trim() });
       if (res.ok) {
-        const quien = S.form.nombre.trim();
-        S.cart = []; S.form = { ...S.form, nombre: "", telefono: "", fecha: "", notas: "" };
-        guardar(); pintarBarra(); ocultar("carrito");
-        aviso(`Pedido de ${quien} guardado en la hoja`);
-      } else if (res.error === "pin") {
-        ponerPin(""); abrirAcceso("El PIN cambió. Escríbelo de nuevo y vuelve a guardar.");
+        C.guardado = pedido;
+        limpiarPedidoCocina();
+        S.guardando = false;
+        history.replaceState({ paso: 4 }, "");
+        verPaso(4);
+        return;
+      }
+      if (res.error === "pin") {
+        ponerPin(""); C.guardarAlEntrar = true;
+        abrirAcceso("El PIN cambió. Escríbelo de nuevo para guardar el pedido.");
       } else S.errores = ["No se pudo guardar. Inténtalo otra vez."];
     } catch (e) {
-      S.errores = ["No se guardó: revisa tu conexión a internet e inténtalo otra vez. El pedido sigue aquí."];
+      S.errores = ["No se pudo confirmar que se guardó. Revisa tu internet y presiona Guardar otra vez. El pedido sigue aquí."];
     }
     S.guardando = false;
-    if (!$("#carrito").hidden) pintarCarrito();
+    pintarPieCocina();
+  }
+
+  function iniciarCocina() {
+    document.documentElement.classList.add("cocina");
+    document.body.classList.add("modo-cocina");
+    document.title = "Cocina · " + CFG.titulo;
+    $("#cocina").hidden = false;
+    C.pendiente = S.cart.length > 0;
+    history.scrollRestoration = "manual";
+    history.replaceState({ paso: 1 }, "");
+    window.addEventListener("popstate", ev => {
+      if (S.guardando) { history.pushState({ paso: 3 }, ""); return; }   // no salirse a medio guardar
+      const n = (ev.state && ev.state.paso) || 1;
+      const mismaPantalla = n === C.paso;
+      ocultar("hoja"); ocultar("acceso");
+      if (mismaPantalla) { const y = window.scrollY; if (n === 3 && !S.cart.length) return verPaso(1); pintarCocina(); window.scrollTo(0, y); }
+      else verPaso(n);
+    });
+    pintarCocina();
+    if (!leerPin()) abrirAcceso();
   }
 
   function enviarPedido() {
@@ -797,15 +1016,15 @@ if (typeof document !== "undefined") {
     const acc = el.dataset.acc;
     const i = Number(el.dataset.i);
     switch (acc) {
-      case "abrir": abrirHoja(el.dataset.id); break;
-      case "cerrar": cerrarTodo(); break;
+      case "abrir": (COCINA ? abrirHojaCocina : abrirHoja)(el.dataset.id); break;
+      case "cerrar": C.guardarAlEntrar = false; cerrarTodo(); break;
       case "asistente": abrirAsistente(); break;
       case "carrito": abrirCarrito(); break;
       case "inicio": cerrarTodo(); window.scrollTo({ top: 0, behavior: "smooth" }); break;
 
       case "hoja-menos": { const h = S.hoja; h.qty = r2(Math.max(minDe(h.p), h.qty - pasoDe(h.p))); actualizarHoja(); break; }
       case "hoja-mas": { const h = S.hoja; h.qty = r2(h.qty + pasoDe(h.p)); actualizarHoja(); break; }
-      case "hoja-agregar": agregarDesdeHoja(); break;
+      case "hoja-agregar": COCINA ? agregarDesdeHojaCocina() : agregarDesdeHoja(); break;
 
       case "linea-menos": {
         const l = S.cart[i], p = POR_ID[l.id];
@@ -819,6 +1038,14 @@ if (typeof document !== "undefined") {
       case "copiar": copiarPedido(); break;
       case "guardar": guardarCocina(); break;
       case "pin-entrar": entrarCocina(); break;
+      case "co-paso": if (S.guardando) break; S.errores = []; irPaso(Number(el.dataset.n)); break;
+      case "co-a-revisar": pasarARevisar(); break;
+      case "co-editar": if (!S.guardando) abrirHojaCocina(S.cart[i].id, i); break;
+      case "co-quitar": S.cart.splice(S.hoja.i, 1); guardar(); cerrarTodo(); break;
+      case "co-seguir": C.pendiente = false; pintarCocina(); break;
+      case "co-nuevo": if (!S.guardando && window.confirm("¿Borrar este pedido y empezar otro?")) { limpiarPedidoCocina(); irPaso(1); } break;
+      case "co-otro": irPaso(1); break;
+      case "co-anoto": C.editarAnoto = true; pintarCocina(); $("#f-anoto").focus(); break;
 
       case "as-uno": S.asist.resp.ocasion = el.dataset.v; S.asist.paso++; pintarAsistente(); break;
       case "as-menos": S.asist.resp.personas = Math.max(1, S.asist.resp.personas - 1); pintarAsistente(); break;
@@ -866,14 +1093,15 @@ if (typeof document !== "undefined") {
       return;
     }
     // Formulario del pedido
-    if (t.name === "fecha") { S.form.fecha = t.value; guardar(); }
+    if (t.name === "fecha") { S.form.fecha = t.value; guardar(); quitarErrorCampo(t); }
   });
 
   document.addEventListener("input", ev => {
     const t = ev.target;
     if (t.id === "hoja-nota" && S.hoja) S.hoja.nota = t.value;
+    if (t.id === "co-busca") { C.busca = t.value; pintarListaCocina(); }
     const mapa = { "f-nombre": "nombre", "f-telefono": "telefono", "f-notas": "notas", "f-anoto": "anoto" };
-    if (mapa[t.id]) { S.form[mapa[t.id]] = t.value; guardar(); }
+    if (mapa[t.id]) { S.form[mapa[t.id]] = t.value; guardar(); quitarErrorCampo(t); }
   });
 
   document.addEventListener("keydown", ev => {
@@ -884,8 +1112,8 @@ if (typeof document !== "undefined") {
   /* ---------- inicio ---------- */
   function iniciar() {
     cargarGuardado();
+    if (COCINA) { iniciarCocina(); return; }
     pintarPortada(); pintarCategorias(); pintarMenu(); vigilarCategorias(); pintarBarra(); ponerGatos();
-    if (COCINA && !leerPin()) abrirAcceso();
   }
   iniciar();
 }

@@ -200,11 +200,61 @@
   .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(.9rem + env(safe-area-inset-top));z-index:30;
          background:var(--tinta);color:#fff;padding:.7rem 1.2rem;border-radius:999px;max-width:92vw;text-align:center;font-size:.9rem}
   /* ---------- modo cocina (?cocina) ---------- */
-  .modo-cocina .portada{display:none}
-  .barra-cocina{display:flex;justify-content:space-between;align-items:center;gap:1rem;background:#24302a;color:#fff;
-       padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem;font-weight:600;font-size:.9rem}
-  .barra-cocina span{display:block;font-weight:400;font-size:.78rem;opacity:.8}
-  .barra-cocina a{color:#fff;font-size:.85rem;padding:.6rem .2rem;min-height:44px;display:flex;align-items:center}
+  .modo-cocina .portada,.modo-cocina .cats,.modo-cocina main,.modo-cocina footer,.modo-cocina .nav{display:none}
+  html.cocina{font-size:118%;--co:#1d6b3e;--co-claro:#e6f3ea;--rosa:#1d6b3e;--suave:#555}
+  .modo-cocina{padding-bottom:calc(7.5rem + env(safe-area-inset-bottom));background:#f5f5f2}
+  .co-cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.9rem;background:#24302a;color:#fff;
+       padding:calc(.7rem + env(safe-area-inset-top)) 1rem .7rem}
+  .co-cab span{font-size:.8rem;opacity:.85}
+  .co-cab h1{font-size:1.3rem;line-height:1.2;margin:0}
+  .co-atras{background:none;color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:.4rem .8rem;min-height:48px;font-weight:600}
+  .co-cuerpo{max-width:640px;margin:0 auto;padding:1rem}
+  .co-cuerpo h2{font-size:1rem;color:var(--co);margin:1.5rem 0 .5rem}
+  .modo-cocina input:not([type=radio]):not([type=checkbox]),.modo-cocina textarea{width:100%;font-size:1.05rem;background:#fff;border:2px solid #8f978f;border-radius:12px;padding:.7rem .9rem;min-height:56px}
+  .modo-cocina input:focus,.modo-cocina textarea:focus{border-color:var(--co);box-shadow:0 0 0 3px var(--co-claro)}
+  .modo-cocina button:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+  .co-fila{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;text-align:left;background:#fff;
+       border:2px solid #e2e4df;border-radius:14px;padding:.75rem .9rem;margin-bottom:.5rem;min-height:68px}
+  .co-fila span>*{display:block}
+  .co-fila strong{line-height:1.25}
+  .co-fila small{color:var(--suave);font-size:.85rem;margin-top:.15rem}
+  .co-fila b{color:var(--co);font-size:.9rem;margin-top:.2rem}
+  .co-fila i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--co-claro);color:var(--co);font-style:normal;font-weight:600;font-size:1.6rem;line-height:1;padding-bottom:3px}
+  .co-fila.lleva{border-color:var(--co);background:#f3faf5}
+  .co-fila:active{background:var(--co-claro)}
+  .co-pie{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #dcdfd9;padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom))}
+  .co-pie>*{max-width:608px;margin-left:auto;margin-right:auto}
+  .co-btn{background:var(--co);color:#fff;justify-content:space-between;border-radius:14px;min-height:60px;font-size:1.1rem}
+  .co-btn2{background:#fff;color:var(--co);border:2px solid var(--co);border-radius:14px;margin-top:.7rem}
+  .co-centro{justify-content:center}
+  .co-guia,.co-nada{text-align:center;color:var(--suave);margin:.4rem auto}
+  .co-aviso{background:#fff6dd;border:2px solid #d9a520;border-radius:14px;padding:1rem;margin-bottom:1rem}
+  .co-aviso .co-btn{margin-top:.8rem}
+  .co-campo{display:block;margin:0 0 1.4rem}
+  .co-campo>span,.co-campo legend{display:block;font-weight:600;margin-bottom:.4rem}
+  .co-error{display:block;color:#b3103a;font-weight:600;font-size:.95rem;margin:.4rem 0}
+  .co-error[hidden]{display:none}
+  .co-anoto{color:var(--suave)}
+  .co-caja{background:#fff;border:2px solid #e2e4df;border-radius:14px;padding:.2rem 1rem;margin-top:.9rem}
+  .co-linea{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;padding:.8rem 0;border-bottom:1px solid #e2e4df}
+  .co-linea:last-child{border-bottom:0}
+  .co-linea>div{min-width:0;overflow-wrap:anywhere}
+  .co-linea>div>*{display:block}
+  .co-cambiar{flex:none;background:none;border:0;color:var(--co);text-decoration:underline;font-weight:600;font-size:.9rem;min-height:48px;padding:.3rem}
+  .co-total{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.25rem;padding:.9rem 0}
+  .co-listo{text-align:center;color:var(--co);padding-top:14vh}
+  .co-listo svg{margin:0 auto}
+  .co-listo h1{font-size:1.7rem;margin:1rem 0}
+  .co-listo p{color:var(--tinta);font-size:1.15rem;line-height:1.6}
+  .co-salir{text-align:center;margin-top:2rem;font-size:.85rem}
+  .co-salir a{color:var(--suave);display:inline-block;padding:.8rem}
+  .modo-cocina .panel h3{font-family:var(--sans);font-size:1.25rem;color:var(--tinta)}
+  .modo-cocina .opcion{border:2px solid #d3d7d0;min-height:58px}
+  .modo-cocina .opcion:has(input:checked){border-color:var(--co);background:var(--co-claro)}
+  .co-cantidad{display:flex;justify-content:space-between}
+  .co-cantidad .btn-paso{width:60px;height:60px;flex:none;background:var(--co);color:#fff;font-size:2rem}
+  .co-cantidad output{font-size:1.15rem;min-width:0;flex:1}
+  .modo-cocina .btn-primario{background:var(--co);box-shadow:none;border-radius:14px;justify-content:center}
   .btn[disabled]{opacity:.65}
   .firma{font-family:var(--logo);font-weight:700;font-size:1.05rem;color:var(--rosa);margin:1.2rem 0 0}
   footer{max-width:980px;margin:2.5rem auto 0;padding:0 1.2rem;color:var(--suave);font-size:.8rem;text-align:center}
@@ -224,10 +274,7 @@
   </div>
 </header>
 
-<div class="barra-cocina" id="barra-cocina" hidden>
-  <div>Modo cocina<span>Pedidos por teléfono · se guardan en la hoja</span></div>
-  <a href="./">Salir</a>
-</div>
+<div id="cocina" hidden></div>
 <nav class="cats" id="cats" aria-label="Categorías del menú"></nav>
 <main id="menu"></main>
 <footer>Los precios son por kilo, litro o pieza según se indica. El total final y la disponibilidad se confirman por WhatsApp.<p class="firma" id="firma" hidden></p></footer>
