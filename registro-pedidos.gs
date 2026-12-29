@@ -8,7 +8,7 @@
    Versión: "Nueva versión" > Implementar (así la URL sigue siendo la misma).
    ============================================================================= */
 
-const PIN = "2412";   // ← CAMBIA ESTE PIN. Solo lo saben ustedes; no se escribe en la página.
+const PIN = "1975";   // ← CAMBIA ESTE PIN. Solo lo saben ustedes; no se escribe en la página.
 
 const HOJA = "Pedidos";
 const ENCABEZADOS = ["Fecha de registro", "ID pedido", "Origen", "Cliente", "Teléfono", "Día de recoger",
@@ -119,4 +119,4 @@ function diaTexto(iso) {
 
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}
+}
