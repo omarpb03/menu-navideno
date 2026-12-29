@@ -256,6 +256,40 @@
   .co-cantidad output{font-size:1.15rem;min-width:0;flex:1}
   .modo-cocina .btn-primario{background:var(--co);box-shadow:none;border-radius:14px;justify-content:center}
   .btn[disabled]{opacity:.65}
+  /* cocina: lista de pedidos */
+  .co-dias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:.8rem}
+  .co-dia{background:#fff;border:2px solid #cfd4cc;border-radius:14px;min-height:52px;padding:.5rem 1rem;font-weight:700;font-size:1rem}
+  .co-dia.activo{background:var(--co);border-color:var(--co);color:#fff}
+  .co-resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.9rem 0 .2rem}
+  .co-total-dia{background:#fff;border:2px solid #e2e4df;border-radius:12px;padding:.6rem 1rem;margin-bottom:.8rem}
+  .co-resumen div{background:#fff;border:2px solid #e2e4df;border-radius:12px;padding:.5rem .3rem;text-align:center}
+  .co-resumen b{display:block;font-size:1.15rem;overflow-wrap:anywhere}
+  .co-resumen span{font-size:.75rem;color:var(--suave)}
+  .co-resumen .ojo{background:#fff6dd;border-color:#d9a520}
+  .co-prep{background:#fff;border:2px solid #e2e4df;border-radius:14px;padding:.2rem 1rem;margin-bottom:1rem}
+  .co-prep summary{font-weight:700;min-height:52px;display:flex;align-items:center;cursor:pointer;color:var(--co)}
+  .co-prep ul,.co-ped-lineas{list-style:none;padding:0;margin:0 0 .6rem}
+  .co-prep li,.co-ped-lineas li{padding:.35rem 0;border-bottom:1px solid #eef0ec;line-height:1.35}
+  .co-prep li:last-child,.co-ped-lineas li:last-child{border-bottom:0}
+  .co-prep small,.co-ped-lineas small{display:block;color:var(--suave);font-size:.85rem}
+  .co-ped{background:#fff;border:2px solid #e2e4df;border-left:8px solid #d9a520;border-radius:14px;padding:.9rem 1rem;margin-bottom:.8rem}
+  .co-ped.confirmado{border-left-color:var(--co)}
+  .co-ped.entregado,.co-ped.cancelado{opacity:.6;border-left-color:#9aa09a}
+  .co-ped.cancelado strong{text-decoration:line-through}
+  .co-ped-cab{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;margin-bottom:.5rem}
+  .co-ped-cab strong{display:block;font-size:1.2rem;line-height:1.25;overflow-wrap:anywhere}
+  .co-ped-cab span{display:block;color:var(--suave);font-size:.85rem;margin-top:.15rem}
+  .co-ped-der{text-align:right;flex:none}
+  .co-ped-der b{display:block;font-size:1.15rem}
+  .co-est{font-style:normal;font-size:.8rem;font-weight:700;color:#8a5a00}
+  .co-ped.confirmado .co-est{color:var(--co)}
+  .co-ped-nota{background:#f5f5f2;border-radius:10px;padding:.5rem .7rem;font-size:.92rem;margin:.3rem 0 .6rem}
+  .co-ped-tel{margin:.2rem 0 .6rem}
+  .co-ped-tel a{color:var(--co);font-weight:600;display:inline-block;padding:.5rem 0}
+  .co-ped-botones{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .co-toggle{min-height:56px;border-radius:12px;border:2px solid var(--co);background:#fff;color:var(--co);font-weight:700;font-size:1rem}
+  .co-toggle.si{background:var(--co);color:#fff}
+  .co-hora{font-size:.8rem;margin-top:.8rem}
   .firma{font-family:var(--logo);font-weight:700;font-size:1.05rem;color:var(--rosa);margin:1.2rem 0 0}
   footer{max-width:980px;margin:2.5rem auto 0;padding:0 1.2rem;color:var(--suave);font-size:.8rem;text-align:center}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -303,4 +337,4 @@
 <script src="menu.js"></script>
 <script src="app.js"></script>
 </body>
-</html>
+</html>

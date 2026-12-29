@@ -591,7 +591,7 @@ if (typeof document !== "undefined") {
 
   function abrirAcceso(error) {
     const cuerpo = `<h3>Modo cocina</h3>
-      <p class="chico">Aquí se anotan los pedidos que llegan por teléfono. Escribe el PIN para continuar.</p>
+      <p class="chico">Aquí ven todos los pedidos y anotan los que llegan por teléfono. Escribe el PIN para continuar.</p>
       ${CFG.registro ? `<label class="campo"><span>PIN</span>
         <input id="pin" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></label>`
         : `<p class="errores">Falta poner la dirección del registro (registro: "...") en menu.js.</p>`}
@@ -610,6 +610,7 @@ if (typeof document !== "undefined") {
       if (res.ok) {
         ponerPin(pin.trim()); ocultar("acceso");
         if (C.guardarAlEntrar) { C.guardarAlEntrar = false; guardarCocina(); }   // venía de presionar Guardar
+        else if (P.cargarAlEntrar) { P.cargarAlEntrar = false; cargarPedidos(); }
         else aviso("Listo, ya puedes anotar pedidos.");
       }
       else abrirAcceso("PIN incorrecto.");
@@ -620,7 +621,126 @@ if (typeof document !== "undefined") {
      1) ¿Qué va a pedir?  2) ¿Para quién es?  3) Revisa el pedido  →  Pedido guardado.
      Cada paso queda en el historial, así el botón Atrás del celular regresa un paso. */
   const PASOS = { 1: "¿Qué va a pedir?", 2: "¿Para quién es?", 3: "Revisa el pedido" };
-  const C = { paso: 1, busca: "", pendiente: false, editarAnoto: false, guardado: null, guardarAlEntrar: false };
+  const C = { paso: 0, busca: "", pendiente: false, editarAnoto: false, guardado: null, guardarAlEntrar: false };
+
+  /* ---------- modo cocina: lista de pedidos (los de la página y los anotados aquí) ----------
+     Se leen de la hoja con el PIN; ellas nunca tienen que abrir Google Sheets. */
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const diaTexto = iso => { const d = fechaDesdeISO(iso); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
+  function diaInicial() {
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const prox = FECHAS.find(f => fechaDesdeISO(f) >= hoy);
+    return diaTexto(prox || FECHAS[FECHAS.length - 1]);
+  }
+  const P = { lista: null, cargando: false, error: "", dia: diaInicial(), busca: "", hora: 0, cargarAlEntrar: false };
+  const POR_NOMBRE = Object.fromEntries(MENU.map(p => [p.nombre, p]));
+  function cantTexto(l) {
+    const p = POR_NOMBRE[l.platillo];
+    if (l.unidad === "kg" || l.unidad === "lt") return cantidadHablada({ unidad: l.unidad }, l.cantidad);
+    if (p && p.unidad === "pza") return textoCantidad(p, l.cantidad);
+    return `${l.cantidad} ${l.unidad}`;
+  }
+  const esCancelado = p => /cancel/i.test(p.confirmado);
+  const esConfirmado = p => /^s[ií]/i.test(p.confirmado);
+  const esEntregado = p => /^s[ií]/i.test(p.entregado);
+
+  async function cargarPedidos(silencioso) {
+    if (!CFG.registro) { P.error = "Falta poner la dirección del registro en menu.js."; return pintarListaPedidos(); }
+    const pin = leerPin();
+    if (!pin) { P.cargarAlEntrar = true; abrirAcceso(); return; }
+    if (P.cargando) return;
+    P.cargando = true; if (!silencioso) pintarListaPedidos();
+    try {
+      const res = await llamarRegistro({ accion: "listar", pin });
+      if (res.ok) { P.lista = res.pedidos || []; P.error = ""; P.hora = Date.now(); }
+      else if (res.error === "pin") { ponerPin(""); P.cargarAlEntrar = true; abrirAcceso("El PIN cambió. Escríbelo de nuevo."); }
+      else P.error = res.error === "accion" ? "Falta actualizar el código de la hoja (Apps Script) para ver los pedidos." : "No se pudieron traer los pedidos.";
+    } catch (e) { P.error = "No hay conexión con la hoja. Revisa tu internet."; }
+    P.cargando = false;
+    if (C.paso === 0) pintarListaPedidos();
+  }
+
+  async function cambiarEstado(id, campo, valor) {
+    const p = (P.lista || []).find(x => x.id === id); if (!p) return;
+    const antes = { confirmado: p.confirmado, entregado: p.entregado };
+    if (campo === "entregado") p.entregado = valor; else p.confirmado = valor;
+    pintarListaPedidos();
+    try {
+      const res = await llamarRegistro({ accion: "estado", pin: leerPin(), id, campo, valor });
+      if (!res.ok) throw new Error(res.error || "no");
+    } catch (e) {
+      Object.assign(p, antes); pintarListaPedidos();
+      aviso("No se pudo guardar el cambio. Revisa tu internet e inténtalo otra vez.");
+    }
+  }
+
+  function cocinaPedidos() {
+    const quien = S.form.nombre.trim();
+    return `${S.cart.length ? `<div class="co-aviso"><strong>Tienes un pedido a medias${quien ? ` de ${esc(quien)}` : ""}</strong>
+        <button class="btn co-btn co-centro" data-acc="co-seguir1">Seguir anotándolo</button></div>` : ""}
+      <div class="co-dias" role="group" aria-label="Día de entrega">
+        ${[...FECHAS.map(diaTexto), "Todos"].map(d => `<button class="co-dia ${P.dia === d ? "activo" : ""}" data-acc="co-dia" data-d="${esc(d)}" aria-pressed="${P.dia === d}">${esc(d.replace(/ de (\S{3})\S*/, " $1"))}</button>`).join("")}
+      </div>
+      <input class="co-busca" id="co-busca-ped" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar por nombre" aria-label="Buscar pedido por nombre" value="${esc(P.busca)}">
+      <div id="co-peds"></div>
+      <p class="co-salir"><a href="./">Ver la página de clientes</a></p>`;
+  }
+
+  function tarjetaPedido(p) {
+    const cancel = esCancelado(p), conf = esConfirmado(p), entr = esEntregado(p);
+    const notas = [...new Set(p.lineas.map(l => l.nota).filter(Boolean))];
+    const tel = (p.telefono || "").replace(/\D/g, "");
+    const estado = cancel ? "Cancelado" : entr ? "Entregado" : conf ? "Confirmado" : "Por confirmar";
+    return `<article class="co-ped ${cancel ? "cancelado" : entr ? "entregado" : conf ? "confirmado" : "nuevo"}">
+      <div class="co-ped-cab"><div><strong>${esc(p.cliente || "Sin nombre")}</strong>
+        <span>${esc(p.dia)} · ${/tel/i.test(p.origen) ? "Por teléfono" : "Desde la página"}${p.anoto ? " · anotó " + esc(p.anoto) : ""}</span></div>
+        <div class="co-ped-der"><b>${dinero(p.total)}</b><em class="co-est">${estado}</em></div></div>
+      <ul class="co-ped-lineas">${p.lineas.map(l => `<li><b>${esc(cap(cantTexto(l)))}</b> ${esc(l.platillo)}${l.opciones ? `<small>${esc(l.opciones)}</small>` : ""}</li>`).join("")}</ul>
+      ${notas.length ? `<p class="co-ped-nota">${notas.map(esc).join("<br>")}</p>` : ""}
+      ${tel ? `<p class="co-ped-tel"><a href="tel:${tel}">Llamar ${esc(p.telefono)}</a> · <a href="https://wa.me/52${tel.slice(-10)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ""}
+      ${cancel ? `<button class="co-cambiar" data-acc="co-est" data-id="${esc(p.id)}" data-campo="confirmado" data-v="">Quitar cancelación</button>` : `
+      <div class="co-ped-botones">
+        <button class="co-toggle ${conf ? "si" : ""}" data-acc="co-est" data-id="${esc(p.id)}" data-campo="confirmado" data-v="${conf ? "" : "Sí"}" aria-pressed="${conf}">${conf ? "✓ Confirmado" : "Confirmar"}</button>
+        <button class="co-toggle ${entr ? "si" : ""}" data-acc="co-est" data-id="${esc(p.id)}" data-campo="entregado" data-v="${entr ? "" : "Sí"}" aria-pressed="${entr}">${entr ? "✓ Entregado" : "Entregar"}</button>
+      </div>
+      <button class="co-cambiar" data-acc="co-est" data-id="${esc(p.id)}" data-campo="confirmado" data-v="Cancelado" data-pregunta="1">Cancelar pedido</button>`}
+    </article>`;
+  }
+
+  function pintarListaPedidos() {
+    const caja = $("#co-peds"); if (!caja) return;
+    if (!P.lista) {
+      caja.innerHTML = P.error ? `<div class="co-aviso"><strong>${esc(P.error)}</strong><button class="btn co-btn co-centro" data-acc="co-recargar">Intentar otra vez</button></div>`
+        : !leerPin() && !P.cargando ? `<div class="co-aviso"><strong>Escribe el PIN para ver los pedidos.</strong><button class="btn co-btn co-centro" data-acc="co-recargar">Escribir PIN</button></div>`
+        : `<p class="co-guia">Cargando pedidos…</p>`;
+      return;
+    }
+    const q = sinAcentos(P.busca.trim());
+    const delDia = P.lista.filter(p => P.dia === "Todos" || p.dia === P.dia);
+    const lista = delDia.filter(p => !q || sinAcentos(p.cliente || "").includes(q))
+      .sort((a, b) => (esEntregado(a) || esCancelado(a)) - (esEntregado(b) || esCancelado(b)) || b.registrado - a.registrado);
+    const vivos = delDia.filter(p => !esCancelado(p));
+    const porConfirmar = vivos.filter(p => !esConfirmado(p)).length, entregados = vivos.filter(esEntregado).length;
+    // Cuánto hay que preparar del día (sin cancelados)
+    const suma = {};
+    for (const p of vivos) for (const l of p.lineas) {
+      const k = l.platillo + "|" + l.unidad + "|" + (l.opciones || "");
+      (suma[k] = suma[k] || { ...l, cantidad: 0 }).cantidad = r2(suma[k].cantidad + l.cantidad);
+    }
+    const prep = Object.values(suma).sort((a, b) => a.platillo.localeCompare(b.platillo));
+    caja.innerHTML = `${P.error ? `<p class="co-error">${esc(P.error)}</p>` : ""}
+      <div class="co-resumen">
+        <div><b>${vivos.length}</b><span>pedido${vivos.length === 1 ? "" : "s"}</span></div>
+        <div class="${porConfirmar ? "ojo" : ""}"><b>${porConfirmar}</b><span>por confirmar</span></div>
+        <div><b>${entregados}</b><span>entregado${entregados === 1 ? "" : "s"}</span></div>
+      </div>
+      <div class="co-total co-total-dia"><span>Total</span><strong>${dinero(vivos.reduce((s, p) => s + p.total, 0))}</strong></div>
+      ${prep.length ? `<details class="co-prep"><summary>Cuánto hay que preparar${P.dia === "Todos" ? "" : " para el " + esc(P.dia)}</summary>
+        <ul>${prep.map(l => `<li><b>${esc(cap(cantTexto(l)))}</b> ${esc(l.platillo)}${l.opciones ? `<small>${esc(l.opciones)}</small>` : ""}</li>`).join("")}</ul></details>` : ""}
+      ${lista.length ? lista.map(tarjetaPedido).join("") : `<p class="co-nada">${q ? "Nadie con ese nombre." : "Todavía no hay pedidos para este día."}</p>`}
+      <p class="co-guia co-hora">${P.cargando ? "Actualizando…" : P.hora ? `Actualizado a las ${new Date(P.hora).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : ""}</p>`;
+  }
+
 
   const sinAcentos = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -643,7 +763,7 @@ if (typeof document !== "undefined") {
 
   function irPaso(n) { history.pushState({ paso: n }, ""); verPaso(n); }
   function verPaso(n) {
-    if (n === 4 && !C.guardado) n = 1;
+    if (n === 4 && !C.guardado) n = 0;
     if ((n === 2 || n === 3) && !S.cart.length) n = 1;
     C.paso = n;
     pintarCocina();
@@ -651,11 +771,15 @@ if (typeof document !== "undefined") {
   }
 
   function pintarCocina() {
-    const cuerpo = { 1: cocinaPlatillos, 2: cocinaCliente, 3: cocinaRevisar, 4: cocinaListo }[C.paso]();
-    $("#cocina").innerHTML = (C.paso === 4 ? "" : `<header class="co-cab">
-        ${C.paso > 1 ? `<button class="co-atras" data-acc="co-paso" data-n="${C.paso - 1}">Atrás</button>` : ""}
-        <div><span>Paso ${C.paso} de 3</span><h1>${PASOS[C.paso]}</h1></div>
-      </header>`) + `<div class="co-cuerpo">${cuerpo}</div><div class="co-pie" id="co-pie"></div>`;
+    const cuerpo = { 0: cocinaPedidos, 1: cocinaPlatillos, 2: cocinaCliente, 3: cocinaRevisar, 4: cocinaListo }[C.paso]();
+    const cab = C.paso === 0 ? `<header class="co-cab"><div style="flex:1"><span>Cocina</span><h1>Pedidos</h1></div>
+        <button class="co-atras" data-acc="co-recargar" aria-label="Actualizar la lista">Actualizar</button></header>`
+      : C.paso === 4 ? "" : `<header class="co-cab">
+        <button class="co-atras" data-acc="co-paso" data-n="${C.paso - 1}">${C.paso === 1 ? "Pedidos" : "Atrás"}</button>
+        <div><span>Pedido nuevo · paso ${C.paso} de 3</span><h1>${PASOS[C.paso]}</h1></div>
+      </header>`;
+    $("#cocina").innerHTML = cab + `<div class="co-cuerpo">${cuerpo}</div><div class="co-pie" id="co-pie"></div>`;
+    if (C.paso === 0) { pintarListaPedidos(); if (!P.lista || Date.now() - P.hora > 20000) cargarPedidos(!!P.lista); }
     if (C.paso === 1) pintarListaCocina();
     pintarPieCocina();
   }
@@ -665,10 +789,12 @@ if (typeof document !== "undefined") {
     const boton = (acc, texto, extra = "") => `<button class="btn co-btn" data-acc="${acc}" ${extra}><span>${texto}</span><strong>${total}</strong></button>`;
     const errores = C.paso === 3 && S.errores.length ? `<p class="co-error" role="alert">${S.errores.map(esc).join(" ")}</p>` : "";
     $("#co-pie").innerHTML =
-      C.paso === 1 ? (S.cart.length ? boton("co-paso", "Continuar", 'data-n="2"') : `<p class="co-guia">Toca un platillo para agregarlo</p>`)
+      C.paso === 0 ? `<button class="btn co-btn co-centro" data-acc="co-paso" data-n="1">+ Anotar pedido nuevo</button>`
+      : C.paso === 1 ? (S.cart.length ? boton("co-paso", "Continuar", 'data-n="2"') : `<p class="co-guia">Toca un platillo para agregarlo</p>`)
       : C.paso === 2 ? boton("co-a-revisar", "Continuar")
       : C.paso === 3 ? errores + boton("guardar", S.guardando ? "Guardando…" : "Guardar pedido", S.guardando ? "disabled" : "")
-      : `<button class="btn co-btn co-centro" data-acc="co-otro">Anotar otro pedido</button>`;
+      : `<button class="btn co-btn co-centro" data-acc="co-paso" data-n="0">Ver todos los pedidos</button>
+         <button class="btn co-btn2 co-centro" data-acc="co-otro">Anotar otro pedido</button>`;
   }
 
   /* Paso 1: lista corrida de platillos, sin fotos, con buscador. */
@@ -833,6 +959,7 @@ if (typeof document !== "undefined") {
       const res = await llamarRegistro({ ...datosPedido("telefono"), pin, anoto: S.form.anoto.trim() });
       if (res.ok) {
         C.guardado = pedido;
+        P.hora = 0;   // la lista se vuelve a traer al regresar a Pedidos
         limpiarPedidoCocina();
         S.guardando = false;
         history.replaceState({ paso: 4 }, "");
@@ -857,17 +984,19 @@ if (typeof document !== "undefined") {
     $("#cocina").hidden = false;
     C.pendiente = S.cart.length > 0;
     history.scrollRestoration = "manual";
-    history.replaceState({ paso: 1 }, "");
+    history.replaceState({ paso: 0 }, "");
     window.addEventListener("popstate", ev => {
       if (S.guardando) { history.pushState({ paso: 3 }, ""); return; }   // no salirse a medio guardar
-      const n = (ev.state && ev.state.paso) || 1;
+      const n = ev.state && typeof ev.state.paso === "number" ? ev.state.paso : 0;
       const mismaPantalla = n === C.paso;
       ocultar("hoja"); ocultar("acceso");
       if (mismaPantalla) { const y = window.scrollY; if (n === 3 && !S.cart.length) return verPaso(1); pintarCocina(); window.scrollTo(0, y); }
       else verPaso(n);
     });
     pintarCocina();
-    if (!leerPin()) abrirAcceso();
+    // Se actualiza sola cada minuto mientras esté abierta la lista
+    setInterval(() => { if (C.paso === 0 && !document.hidden && document.querySelector(".modal:not([hidden])") === null) cargarPedidos(true); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && C.paso === 0 && Date.now() - P.hora > 30000) cargarPedidos(true); });
   }
 
   function enviarPedido() {
@@ -1045,6 +1174,14 @@ if (typeof document !== "undefined") {
       case "co-seguir": C.pendiente = false; pintarCocina(); break;
       case "co-nuevo": if (!S.guardando && window.confirm("¿Borrar este pedido y empezar otro?")) { limpiarPedidoCocina(); irPaso(1); } break;
       case "co-otro": irPaso(1); break;
+      case "co-seguir1": C.pendiente = false; irPaso(1); break;
+      case "co-dia": P.dia = el.dataset.d; document.querySelectorAll(".co-dia").forEach(b => { const on = b.dataset.d === P.dia; b.classList.toggle("activo", on); b.setAttribute("aria-pressed", on); }); pintarListaPedidos(); break;
+      case "co-recargar": cargarPedidos(); break;
+      case "co-est": {
+        const p = (P.lista || []).find(x => x.id === el.dataset.id);
+        if (el.dataset.pregunta && !window.confirm(`¿Cancelar el pedido de ${p ? p.cliente : "este cliente"}?`)) break;
+        cambiarEstado(el.dataset.id, el.dataset.campo, el.dataset.v); break;
+      }
       case "co-anoto": C.editarAnoto = true; pintarCocina(); $("#f-anoto").focus(); break;
 
       case "as-uno": S.asist.resp.ocasion = el.dataset.v; S.asist.paso++; pintarAsistente(); break;
@@ -1100,6 +1237,7 @@ if (typeof document !== "undefined") {
     const t = ev.target;
     if (t.id === "hoja-nota" && S.hoja) S.hoja.nota = t.value;
     if (t.id === "co-busca") { C.busca = t.value; pintarListaCocina(); }
+    if (t.id === "co-busca-ped") { P.busca = t.value; pintarListaPedidos(); }
     const mapa = { "f-nombre": "nombre", "f-telefono": "telefono", "f-notas": "notas", "f-anoto": "anoto" };
     if (mapa[t.id]) { S.form[mapa[t.id]] = t.value; guardar(); quitarErrorCampo(t); }
   });
@@ -1116,4 +1254,4 @@ if (typeof document !== "undefined") {
     pintarPortada(); pintarCategorias(); pintarMenu(); vigilarCategorias(); pintarBarra(); ponerGatos();
   }
   iniciar();
-}
+}
