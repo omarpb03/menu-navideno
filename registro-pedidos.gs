@@ -49,12 +49,24 @@ function doPost(e) {
     const ahora = new Date();
     const t = v => String(v == null ? "" : v).slice(0, 300);
     const telefono = d.origen === "telefono";
+    // Si el mismo pedido llega otra vez (el cliente lo cambió y lo volvió a mandar, o se reintentó
+    // el guardado), se borra la versión anterior y se conserva su Confirmado / Entregado.
+    let confirmadoAntes = "", entregadoAntes = "";
+    const idNuevo = t(d.id);
+    if (idNuevo && hoja.getLastRow() > 1) {
+      const viejas = hoja.getRange(2, 1, hoja.getLastRow() - 1, ENCABEZADOS.length).getValues();
+      for (let i = viejas.length - 1; i >= 0; i--) {
+        if (String(viejas[i][1]) !== idNuevo) continue;
+        if (!/cancel/i.test(String(viejas[i][14]))) { confirmadoAntes = confirmadoAntes || String(viejas[i][14]); entregadoAntes = entregadoAntes || String(viejas[i][16]); }
+        hoja.deleteRow(i + 2);
+      }
+    }
     const filas = d.lineas.map(l => [
       ahora, t(d.id), ORIGENES[d.origen] || t(d.origen), t(d.nombre), "'" + t(d.telefono), "'" + diaTexto(d.fecha),
       t(l.platillo), t(l.categoria), t(l.opciones), Number(l.cantidad) || 0, t(l.unidad),
       Number(l.subtotal) || 0, Number(d.total) || 0,
       [t(l.nota), t(d.notas)].filter(Boolean).join(" · "),
-      telefono ? "Sí" : "", telefono ? t(d.anoto) : "", "",
+      telefono ? "Sí" : confirmadoAntes, telefono ? t(d.anoto) : "", entregadoAntes,
     ]);
     hoja.getRange(hoja.getLastRow() + 1, 1, filas.length, ENCABEZADOS.length).setValues(filas);
     return json({ ok: true });

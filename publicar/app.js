@@ -111,9 +111,10 @@ function validarPedido(cart, f) {
 }
 
 /* ---- mensaje de WhatsApp ---- */
-function mensajePedido(cart, f) {
+const folioDe = id => String(id || "").slice(-5).toUpperCase();
+function mensajePedido(cart, f, id) {
   const L = [];
-  L.push("*Pedido Navideño*", "");
+  L.push(`*Pedido Navideño*${id ? ` · Folio ${folioDe(id)}` : ""}`, "");
   L.push(`*Nombre:* ${f.nombre.trim()}`);
   L.push(`*Teléfono:* ${f.telefono.trim()}`);
   L.push("*Entrega:* Paso a recoger con ustedes");
@@ -539,11 +540,24 @@ if (typeof document !== "undefined") {
   /* ---------- registro de pedidos (opcional) ----------
      Si en menu.js pones CONFIG.registro con la URL de tu Google Apps Script,
      cada pedido enviado se guarda en tu Google Sheet (una fila por platillo). */
+  /* Un mismo pedido conserva su ID aunque el cliente regrese, lo cambie y lo vuelva a mandar:
+     la hoja reemplaza la versión anterior en lugar de sumar otra. El ID se renueva al vaciar
+     el pedido o 12 horas después del primer envío. */
+  const CLAVE_ID = "menu-navideno-2026-id";
+  function idCliente() {
+    try {
+      const g = JSON.parse(localStorage.getItem(CLAVE_ID) || "null");
+      if (g && g.id && Date.now() - g.t < 12 * 3600000) return g.id;
+      const id = nuevoId(); localStorage.setItem(CLAVE_ID, JSON.stringify({ id, t: Date.now() })); return id;
+    } catch (e) { return S.idPedido || (S.idPedido = nuevoId()); }
+  }
+  function olvidarIdCliente() { try { localStorage.removeItem(CLAVE_ID); } catch (e) { /* nada */ } }
   let ultimoRegistro = "";
   function registrarPedido(origen) {
-    if (!CFG.registro) return;
-    const firma = JSON.stringify([S.cart, S.form]);
-    if (firma === ultimoRegistro) return;            // evita duplicados si presionan dos veces
+    S.idPedido = idCliente();
+    if (!CFG.registro) return S.idPedido;
+    const firma = JSON.stringify([S.cart, S.form, S.idPedido]);
+    if (firma === ultimoRegistro) return S.idPedido;   // evita duplicados si presionan dos veces
     ultimoRegistro = firma;
     try {
       fetch(CFG.registro, {
@@ -552,6 +566,7 @@ if (typeof document !== "undefined") {
         body: JSON.stringify(datosPedido(origen)),
       }).catch(() => {});
     } catch (e) { /* si falla, el pedido sigue normal */ }
+    return S.idPedido;
   }
 
   const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -693,7 +708,7 @@ if (typeof document !== "undefined") {
     const estado = cancel ? "Cancelado" : entr ? "Entregado" : conf ? "Confirmado" : "Por confirmar";
     return `<article class="co-ped ${cancel ? "cancelado" : entr ? "entregado" : conf ? "confirmado" : "nuevo"}">
       <div class="co-ped-cab"><div><strong>${esc(p.cliente || "Sin nombre")}</strong>
-        <span>${esc(p.dia)} · ${/tel/i.test(p.origen) ? "Por teléfono" : "Desde la página"}${p.anoto ? " · anotó " + esc(p.anoto) : ""}</span></div>
+        <span>${esc(p.dia)} · ${/tel/i.test(p.origen) ? "Por teléfono" : "Desde la página"} · Folio ${esc(folioDe(p.id))}${p.anoto ? " · anotó " + esc(p.anoto) : ""}</span></div>
         <div class="co-ped-der"><b>${dinero(p.total)}</b><em class="co-est">${estado}</em></div></div>
       <ul class="co-ped-lineas">${p.lineas.map(l => `<li><b>${esc(cap(cantTexto(l)))}</b> ${esc(l.platillo)}${l.opciones ? `<small>${esc(l.opciones)}</small>` : ""}</li>`).join("")}</ul>
       ${notas.length ? `<p class="co-ped-nota">${notas.map(esc).join("<br>")}</p>` : ""}
@@ -1010,8 +1025,8 @@ if (typeof document !== "undefined") {
       aviso("Falta configurar el número de WhatsApp en menu.js");
       return;
     }
-    registrarPedido("whatsapp");
-    const texto = mensajePedido(S.cart, S.form);
+    const id = registrarPedido("whatsapp");
+    const texto = mensajePedido(S.cart, S.form, id);
     const num = CFG.whatsapp.replace(/\D/g, "");
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     S.enviado = true; guardar(); pintarCarrito();
@@ -1020,8 +1035,8 @@ if (typeof document !== "undefined") {
   async function copiarPedido() {
     S.errores = validarPedido(S.cart, S.form);
     if (S.errores.length) { pintarCarrito(); return; }
-    registrarPedido("copiado");
-    const texto = mensajePedido(S.cart, S.form);
+    const id = registrarPedido("copiado");
+    const texto = mensajePedido(S.cart, S.form, id);
     try { await navigator.clipboard.writeText(texto); aviso("Pedido copiado. Pégalo en WhatsApp."); }
     catch (e) { window.prompt("Copia tu pedido:", texto); }
   }
@@ -1162,7 +1177,7 @@ if (typeof document !== "undefined") {
       }
       case "linea-mas": { const l = S.cart[i]; l.qty = r2(l.qty + pasoDe(POR_ID[l.id])); guardar(); pintarBarra(); pintarCarrito(); break; }
       case "linea-quitar": S.cart.splice(i, 1); guardar(); pintarBarra(); pintarCarrito(); break;
-      case "vaciar": if (window.confirm("¿Vaciar todo tu pedido?")) { S.cart = []; S.enviado = false; guardar(); pintarBarra(); pintarCarrito(); } break;
+      case "vaciar": if (window.confirm("¿Vaciar todo tu pedido?")) { S.cart = []; S.enviado = false; olvidarIdCliente(); ultimoRegistro = ""; guardar(); pintarBarra(); pintarCarrito(); } break;
       case "enviar": enviarPedido(); break;
       case "copiar": copiarPedido(); break;
       case "guardar": guardarCocina(); break;
