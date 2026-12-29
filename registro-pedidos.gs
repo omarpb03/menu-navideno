@@ -8,7 +8,13 @@
    Versión: "Nueva versión" > Implementar (así la URL sigue siendo la misma).
    ============================================================================= */
 
-const PIN = "1975";   // ← CAMBIA ESTE PIN. Solo lo saben ustedes; no se escribe en la página.
+// El PIN NO se escribe en este archivo (el repositorio es público). Se guarda en Apps Script:
+// Configuración del proyecto (engrane) > Propiedades del script > propiedad "PIN".
+// Si la propiedad falta o está vacía, no se acepta ningún PIN.
+function pinCorrecto(pin) {
+  const real = String(PropertiesService.getScriptProperties().getProperty("PIN") || "").trim();
+  return real !== "" && String(pin || "") === real;
+}
 
 const HOJA = "Pedidos";
 const ENCABEZADOS = ["Fecha de registro", "ID pedido", "Origen", "Cliente", "Teléfono", "Día de recoger",
@@ -21,18 +27,18 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: "datos" }); }
 
   // Revisar el PIN al entrar al modo cocina
-  if (d.accion === "verificar") return json({ ok: String(d.pin || "") === PIN });
+  if (d.accion === "verificar") return json({ ok: pinCorrecto(d.pin) });
 
   // Lista de pedidos y cambios de estado: solo con el PIN
   if (d.accion === "listar" || d.accion === "estado") {
-    if (String(d.pin || "") !== PIN) return json({ ok: false, error: "pin" });
+    if (!pinCorrecto(d.pin)) return json({ ok: false, error: "pin" });
     if (d.accion === "listar") return json({ ok: true, pedidos: listar() });
     return json(cambiarEstado(String(d.id || ""), String(d.campo || ""), String(d.valor || "")));
   }
   if (d.accion) return json({ ok: false, error: "accion" });
 
   // Los pedidos por teléfono solo se aceptan con el PIN correcto
-  if (d.origen === "telefono" && String(d.pin || "") !== PIN) return json({ ok: false, error: "pin" });
+  if (d.origen === "telefono" && !pinCorrecto(d.pin)) return json({ ok: false, error: "pin" });
   if (!Array.isArray(d.lineas) || !d.lineas.length || d.lineas.length > 60) return json({ ok: false, error: "vacio" });
 
   const lock = LockService.getScriptLock();
